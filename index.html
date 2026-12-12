@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>NTS Mock Test</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mut:#667085;--line:#e3e7ee;--blue:#2f6fdb;--blue-s:#e8f0fd;--ok:#1a8a4f;--okbg:#e6f5ec;--bad:#c93b3b;--badbg:#fbe9e9;--warn:#a16500;--warnbg:#fff8e1}
+@media(prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1b212b;--ink:#e8ecf2;--mut:#9aa5b5;--line:#2c3441;--blue:#6b9bf0;--blue-s:#1f2d47;--okbg:#14301f;--badbg:#3a1c1c;--warnbg:#2a2000}}
+*{box-sizing:border-box}
+html{height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+/* safe-area */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0);background:var(--card);z-index:10}
+.wrap{max-width:780px;margin:0 auto;padding:16px}.wrap.wide{max-width:1120px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:14px}
+@media(min-width:600px){.card{padding:24px}}
+h1{font-size:1.45rem;margin:0 0 4px}
+h2{font-size:1.05rem;margin:0 0 12px;font-weight:700}
+.mut{color:var(--mut);font-size:.9rem}
+/* inputs */
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:inherit;font-size:.95rem}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);border-color:var(--blue)}
+label{display:block;font-weight:600;font-size:.85rem;margin:10px 0 4px;color:var(--mut)}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 20px;border:0;border-radius:9px;background:var(--blue);color:#fff;font:600 .95rem inherit;cursor:pointer;transition:opacity .15s}
+.btn:hover{opacity:.88}.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{background:var(--blue-s);color:var(--blue)}
+.btn.red{background:var(--badbg);color:var(--bad)}
+.btn.sm{min-height:34px;padding:0 12px;font-size:.85rem}
+.btn.full{width:100%}
+/* segments */
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:9px;font:inherit;font-size:.9rem;cursor:pointer;transition:.15s}
+.seg button.on{background:var(--blue-s);border-color:var(--blue);color:var(--blue);font-weight:700}
+/* tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:16px;border-bottom:2px solid var(--line);padding-bottom:0}
+.tabs button{min-height:38px;padding:0 14px;border:0;background:none;color:var(--mut);font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button.on{color:var(--blue);border-bottom-color:var(--blue)}
+/* alerts */
+.err{color:var(--bad);font-size:.88rem;margin-top:6px;min-height:16px}
+.ok{color:var(--ok);font-size:.88rem;margin-top:6px;min-height:16px}
+.warn{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:.88rem;margin-top:6px}
+/* pills */
+.pill{background:var(--blue-s);color:var(--blue);padding:3px 10px;border-radius:99px;font-size:.82rem;font-weight:700}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+/* test header */
+.top{position:sticky;top:env(safe-area-inset-top,0);z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.top .in{max-width:780px;margin:0 auto;padding:9px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.timer{font:700 1.2rem ui-monospace,monospace;color:var(--blue)}.timer.low{color:var(--bad)}
+.bar{height:4px;background:var(--line)}.bar i{display:block;height:100%;background:var(--blue);transition:width .4s linear}
+/* options */
+.q{font-size:1.1rem;font-weight:600;margin:4px 0 16px;line-height:1.5}
+.opt{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:10px 14px;margin-bottom:9px;text-align:left;border:1.5px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);font:inherit;font-size:.95rem;cursor:pointer;transition:.12s}
+.opt b{flex:none;width:30px;height:30px;border-radius:7px;background:var(--bg);display:grid;place-items:center;font-size:.85rem}
+.opt:hover:not(:disabled){border-color:var(--blue)}.opt:disabled{cursor:default;opacity:.5}
+.opt.sel{border-color:var(--blue);background:var(--blue-s)}.opt.sel b{background:var(--blue);color:#fff}
+/* bottom action bar */
+.act{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0));background:var(--card);border-top:1px solid var(--line);z-index:5}
+.act .btn{display:block;width:100%;max-width:748px;margin:0 auto}
+@media(min-width:700px){.act{position:static;border:none;background:none;padding:4px 0}.act .btn{width:auto;margin:0 0 0 auto;min-width:180px}}
+.pad{height:80px}@media(min-width:700px){.pad{display:none}}
+/* score */
+.score-big{font-size:2.8rem;font-weight:800;color:var(--blue);line-height:1}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0}
+@media(min-width:600px){.stats{grid-template-columns:repeat(5,1fr)}}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.3rem}
+/* subject grid */
+.subs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:600px){.subs{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.subs{grid-template-columns:repeat(4,1fr)}}
+.sub{border:1px solid var(--line);border-radius:10px;padding:10px}
+.sub small{color:var(--mut);display:block;font-size:.82rem}
+/* layouts */
+.grid2{display:grid;gap:14px}@media(min-width:800px){.grid2{grid-template-columns:1fr 1fr}}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
+.hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+/* table */
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:.88rem;min-width:420px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mut);font-weight:600;white-space:nowrap}
+td{word-break:break-word}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:30;overflow-y:auto}
+.modal-box{background:var(--card);border-radius:14px;padding:22px;width:100%;max-width:430px;position:relative}
+.modal-box h2{margin-top:0}
+/* spinner */
+.sp{display:inline-block;width:16px;height:16px;border:2.5px solid var(--blue-s);border-top-color:var(--blue);border-radius:50%;animation:spin .65s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* misc */
+ul.rules{padding-left:18px;margin:6px 0 16px}
+ul.rules li{margin:5px 0}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.section-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:18px 0 8px}
+</style>
+</head><body>
+<div id="app"></div>
+<script>
+/* ══════════════════════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════════════════════ */
+const $  = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = t => String(t??'').replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const fmt = s => pad(Math.floor(s/3600))+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60);
+const app = () => $("#app");
+
+/* ══════════════════════════════════════════════════════════════
+   AUTH / TOKEN
+══════════════════════════════════════════════════════════════ */
+let token = sessionStorage.getItem("nts_token") || null;
+let CU    = null; // current user payload
+function decodeToken(t){ try{ return JSON.parse(atob(t.split('.')[1])); }catch{ return null; } }
+if(token) CU = decodeToken(token);
+
+function saveToken(t){ token=t; sessionStorage.setItem("nts_token",t); CU=decodeToken(t); }
+function clearToken(){ token=null; CU=null; sessionStorage.removeItem("nts_token"); }
+
+/* ══════════════════════════════════════════════════════════════
+   API
+══════════════════════════════════════════════════════════════ */
+async function api(method, path, body){
+  const opts={method, headers:{"Content-Type":"application/json"}};
+  if(token) opts.headers["Authorization"]="Bearer "+token;
+  if(body!=null) opts.body=JSON.stringify(body);
+  const r=await fetch(path,opts);
+  const j=await r.json();
+  if(!r.ok) throw Object.assign(new Error(j.error||"Request failed"),{status:r.status});
+  return j;
+}
+async function apiForm(method, path, fd){
+  const opts={method, headers:{}};
+  if(token) opts.headers["Authorization"]="Bearer "+token;
+  opts.body=fd;
+  const r=await fetch(path,opts);
+  const j=await r.json();
+  if(!r.ok) throw Object.assign(new Error(j.error||"Request failed"),{status:r.status});
+  return j;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   GLOBAL STATE
+══════════════════════════════════════════════════════════════ */
+let T   = null;   // active test
+let CFG = { title:"NTS Mock Test", duration_min:90, total_q:100 }; // from server
+
+/* ══════════════════════════════════════════════════════════════
+   LOGIN
+══════════════════════════════════════════════════════════════ */
+let loginRole="student";
+function showLogin(msg){
+  $("#app").innerHTML=`
+  <div class="wrap" style="max-width:400px;padding-top:8vh">
+    <div class="card">
+      <h1 style="margin-bottom:2px">NTS Mock Test</h1>
+      <p class="mut" style="margin:0 0 14px">Sign in to your account.</p>
+      <div class="seg" style="margin-bottom:4px">
+        <button id="rs" class="${loginRole==="student"?"on":""}">Student</button>
+        <button id="ra" class="${loginRole==="admin"?"on":""}">Admin</button>
+      </div>
+      <label for="u">Roll no.</label>
+      <input id="u" autocomplete="username" placeholder="${loginRole==="admin"?"admin":"e.g. NTS-001"}">
+      <label for="p">Password</label>
+      <input id="p" type="password" autocomplete="current-password" placeholder="••••••••">
+      <div class="err" id="le">${msg||""}</div>
+      <br>
+      <button class="btn full" id="go">Sign in</button>
+      <p class="mut" style="margin-top:12px;font-size:.82rem">
+        Students: NTS-001 … NTS-005 / <code>student123</code><br>
+        Admin: admin / <code>admin123</code>
+      </p>
+    </div>
+  </div>`;
+  $("#rs").onclick=()=>{loginRole="student";showLogin();};
+  $("#ra").onclick=()=>{loginRole="admin";showLogin();};
+  const go=async()=>{
+    const roll_no=$("#u").value.trim(), password=$("#p").value;
+    if(!roll_no||!password){$("#le").textContent="Enter roll no. and password.";return;}
+    $("#go").disabled=true; $("#go").innerHTML=`<span class="sp"></span> Signing in…`;
+    try{
+      const d=await api("POST","/api/login",{roll_no,password});
+      saveToken(d.token);
+      d.role==="admin"?showAdmin():await showDash();
+    }catch(e){
+      $("#le").textContent=e.message;
+      $("#go").disabled=false; $("#go").textContent="Sign in";
+    }
+  };
+  $("#go").onclick=go;
+  $("#p").onkeydown=e=>{if(e.key==="Enter")go();};
+}
+const logout=()=>{clearToken();showLogin();};
+const topBar=()=>`<div class="hdr"><div><b>${esc(CU.name)}</b><span class="mut" style="margin-left:8px">${esc(CU.roll_no)}</span></div><button class="btn ghost sm" id="lo">Sign out</button></div>`;
+
+/* ══════════════════════════════════════════════════════════════
+   STUDENT DASHBOARD
+══════════════════════════════════════════════════════════════ */
+async function showDash(){
+  $("#app").innerHTML=`<div class="wrap"><div class="card" style="text-align:center"><span class="sp"></span> Loading…</div></div>`;
+  let status, cfg;
+  try{
+    [status, cfg]=await Promise.all([api("GET","/api/attempt/status"), api("GET","/api/config")]);
+    CFG=cfg;
+  }catch(e){showLogin(e.message);return;}
+
+  const perS=cfg.per_subject||{};
+  const hasPerS=Object.keys(perS).length>0;
+  const distHtml=hasPerS
+    ? `<div class="facts">${Object.entries(perS).map(([s,n])=>`<span class="pill">${esc(s)}: ${n}Q</span>`).join("")}</div>`
+    : "";
+
+  $("#app").innerHTML=`
+  <div class="wrap">
+    ${topBar()}
+    <div class="card">
+      <h1>${esc(cfg.title)}</h1>
+      <p class="mut" style="margin:2px 0 10px">Today's active test</p>
+      <div class="facts">
+        <span class="pill">${cfg.total_q} MCQs</span>
+        <span class="pill">${cfg.duration_min} minutes</span>
+      </div>
+      ${distHtml}
+      <h2 style="margin-top:16px">Rules</h2>
+      <ul class="rules">
+        <li>One attempt per day, locked on the server.</li>
+        <li>Your answer locks the moment you tap — saved to server instantly.</li>
+        <li>Switching tabs or windows submits the test automatically.</li>
+        <li>The timer runs on the server and cannot be bypassed.</li>
+      </ul>
+      <button class="btn full" id="st">${status.status==="none"?"Start Test":"View Result / Resume"}</button>
+    </div>
+    <div class="card">
+      <h2>Change password</h2>
+      <label>Current password</label><input id="cp" type="password" placeholder="••••••••">
+      <label>New password</label><input id="np" type="password" placeholder="••••••••">
+      <div class="err" id="pwe"></div><div class="ok" id="pwo"></div>
+      <br><button class="btn ghost sm" id="pwbtn">Update password</button>
+    </div>
+  </div>`;
+  $("#lo").onclick=logout;
+  $("#st").onclick=()=>{
+    if(status.status==="submitted") showResult(status.attempt_id);
+    else startTest();
+  };
+  $("#pwbtn").onclick=async()=>{
+    const cp=$("#cp").value, np=$("#np").value;
+    $("#pwe").textContent=""; $("#pwo").textContent="";
+    try{
+      await api("POST","/api/change-password",{current_password:cp,new_password:np});
+      $("#pwo").textContent="Password updated."; $("#cp").value=""; $("#np").value="";
+    }catch(e){$("#pwe").textContent=e.message;}
+  };
+}
+
+/* ══════════════════════════════════════════════════════════════
+   ANTI-CHEAT GUARD
+══════════════════════════════════════════════════════════════ */
+const guard={
+  t0:0,
+  on(){
+    this.t0=Date.now();
+    const el=document.documentElement, rf=el.requestFullscreen||el.webkitRequestFullscreen;
+    try{rf&&Promise.resolve(rf.call(el)).catch(()=>{});}catch(e){}
+    document.addEventListener("visibilitychange",this.vis);
+    window.addEventListener("blur",this.blur);
+    history.pushState({t:1},"",location.href);
+    window.addEventListener("popstate",this.pop);
+    window.addEventListener("beforeunload",this.unload);
+    ["contextmenu","copy","cut","selectstart","dragstart"].forEach(ev=>document.addEventListener(ev,this.blk));
+    document.addEventListener("keydown",this.keys,true);
+    document.body.style.userSelect=document.body.style.webkitUserSelect="none";
+  },
+  off(){
+    document.removeEventListener("visibilitychange",this.vis);
+    window.removeEventListener("blur",this.blur);
+    window.removeEventListener("popstate",this.pop);
+    window.removeEventListener("beforeunload",this.unload);
+    ["contextmenu","copy","cut","selectstart","dragstart"].forEach(ev=>document.removeEventListener(ev,this.blk));
+    document.removeEventListener("keydown",this.keys,true);
+    document.body.style.userSelect=document.body.style.webkitUserSelect="";
+    try{document.fullscreenElement&&document.exitFullscreen();}catch(e){}
+  },
+  fire(why){if(T&&Date.now()-this.t0>2000)finishTest(why);},
+  vis(){if(document.hidden)guard.fire("Auto-Submitted: Tab Switch");},
+  blur(){guard.fire("Auto-Submitted: Window Lost Focus");},
+  pop(){history.pushState({t:1},"",location.href);},
+  unload(e){e.preventDefault();e.returnValue="";},
+  blk(e){e.preventDefault();},
+  keys(e){if((e.ctrlKey||e.metaKey)&&"cxpsu".includes(e.key.toLowerCase()))e.preventDefault();}
+};
+
+/* ══════════════════════════════════════════════════════════════
+   TEST
+══════════════════════════════════════════════════════════════ */
+async function startTest(){
+  $("#app").innerHTML=`<div class="wrap"><div class="card" style="text-align:center"><span class="sp"></span> Starting test…</div></div>`;
+  try{
+    const data=await api("POST","/api/attempt/start");
+    if(data.cfg) CFG=Object.assign(CFG,data.cfg);
+    T={
+      attempt_id:data.attempt_id, qs:data.questions, i:0, ans:{},
+      end:Date.now()+data.seconds_left*1000, done:false
+    };
+    if(data.locked_answers){
+      for(const [id,v] of Object.entries(data.locked_answers)) T.ans[+id]=+v;
+      while(T.i<T.qs.length-1 && T.ans[T.qs[T.i].id]!==undefined) T.i++;
+    }
+    guard.on();
+    T.tick=setInterval(tick,500);
+    drawQ();
+  }catch(e){
+    $("#app").innerHTML=`<div class="wrap"><div class="card"><p class="err">${esc(e.message)}</p><button class="btn ghost" id="bk">Back</button></div></div>`;
+    $("#bk").onclick=showDash;
+  }
+}
+
+function tick(){
+  const left=Math.max(0,Math.round((T.end-Date.now())/1000));
+  const el=$("#tm");
+  if(el){el.textContent=fmt(left);el.classList.toggle("low",left<300);}
+  if(left<=0)finishTest("Time ran out");
+}
+
+function drawQ(){
+  const q=T.qs[T.i], n=T.qs.length;
+  const locked=T.ans[q.id]!==undefined, last=T.i===n-1;
+  const opts=[q.opt_a,q.opt_b,q.opt_c,q.opt_d];
+  $("#app").innerHTML=`
+  <div class="top"><div class="in">
+    <div><b>Q ${T.i+1}/${n}</b> <span class="pill">${esc(q.subject)}</span></div>
+    <div class="timer" id="tm"></div>
+  </div><div class="bar"><i id="pb" style="width:${T.i/n*100}%"></i></div></div>
+  <div class="wrap"><div class="card">
+    <div class="q">${esc(q.question)}</div>
+    ${opts.map((o,k)=>`<button class="opt${T.ans[q.id]===k?" sel":""}" data-k="${k}"${locked?" disabled":""}><b>${"ABCD"[k]}</b><span>${esc(o)}</span></button>`).join("")}
+    <p class="mut" style="margin-top:4px;font-size:.83rem">${locked?"✅ Answer locked.":"Tap an option — it locks instantly and is saved to the server."}</p>
+  </div><div class="pad"></div>
+  <div class="act"><button class="btn" id="nx"${!locked&&!last?" disabled":""}>${last?"Submit Test":"Next Question"}</button></div>
+  </div>`;
+  $$(".opt").forEach(b=>b.onclick=()=>pick(+b.dataset.k,q.id));
+  $("#nx").onclick=next;
+  tick();
+}
+
+async function pick(k,mcq_id){
+  if(!T||T.ans[mcq_id]!==undefined) return;
+  T.ans[mcq_id]=k; drawQ();
+  try{
+    await api("POST","/api/attempt/answer",{attempt_id:T.attempt_id,mcq_id,chosen:k});
+  }catch(e){if(e.status===410)finishTest("Time ran out");}
+}
+
+function next(){
+  if(!T) return;
+  if(T.i===T.qs.length-1) finishTest("Submitted");
+  else{T.i++;drawQ();}
+}
+
+document.addEventListener("keydown",e=>{
+  if(!T||T.done||e.ctrlKey||e.metaKey) return;
+  const q=T.qs[T.i];
+  const m={"1":0,"2":1,"3":2,"4":3,a:0,b:1,c:2,d:3}[e.key.toLowerCase()];
+  if(m!==undefined) pick(m,q.id);
+  else if(e.key==="Enter"){e.preventDefault();next();}
+});
+
+async function finishTest(reason){
+  if(!T||T.done) return;
+  T.done=true; clearInterval(T.tick); guard.off();
+  $("#app").innerHTML=`<div class="wrap"><div class="card" style="text-align:center"><span class="sp"></span> Submitting…</div></div>`;
+  try{await api("POST","/api/attempt/submit",{attempt_id:T.attempt_id,reason});}catch(e){}
+  const aid=T.attempt_id; T=null;
+  showResult(aid);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   RESULT
+══════════════════════════════════════════════════════════════ */
+async function showResult(attempt_id){
+  $("#app").innerHTML=`<div class="wrap"><div class="card" style="text-align:center"><span class="sp"></span> Loading result…</div></div>`;
+  let r;
+  try{r=await api("GET",`/api/result/${attempt_id}`);}
+  catch(e){
+    $("#app").innerHTML=`<div class="wrap"><div class="card"><p class="err">${esc(e.message)}</p><button class="btn ghost" id="bk">Back</button></div></div>`;
+    $("#bk").onclick=showDash; return;
+  }
+  const pctColor=r.pct>=50?"var(--ok)":r.pct>=33?"var(--warn)":"var(--bad)";
+  $("#app").innerHTML=`
+  <div class="wrap">
+    ${topBar()}
+    <div class="card" style="text-align:center">
+      <p class="mut">${esc(r.reason)}</p>
+      <div class="score-big">${r.score}<span style="font-size:1.4rem;color:var(--mut)">/${r.total}</span></div>
+      <div style="font-size:1.5rem;font-weight:700;color:${pctColor};margin:4px 0">${r.pct}%</div>
+      <div class="stats">
+        <div class="stat"><b style="color:var(--ok)">${r.correct}</b>Correct</div>
+        <div class="stat"><b style="color:var(--bad)">${r.wrong}</b>Wrong</div>
+        <div class="stat"><b>${r.unattempted}</b>Skipped</div>
+        <div class="stat"><b>${r.score}/${r.total}</b>Score</div>
+        <div class="stat"><b style="color:${pctColor}">${r.pct}%</b>Percentage</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Subject-wise breakdown</h2>
+      <div class="subs">
+        ${Object.entries(r.by).map(([s,b])=>`
+          <div class="sub">
+            <b style="font-size:.9rem">${esc(s)}</b>
+            <b style="color:var(--blue);font-size:1.1rem">${b.c}/${b.t}</b>
+            <small>${b.w} wrong · ${b.t-b.c-b.w} skipped</small>
+          </div>`).join("")}
+      </div>
+    </div>
+    <button class="btn ghost full" id="bk">← Dashboard</button>
+  </div>`;
+  $("#lo").onclick=logout; $("#bk").onclick=showDash;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   ADMIN PANEL
+══════════════════════════════════════════════════════════════ */
+let adminData={students:[],mcqs:[],results:[],subjects:[],cfg:{}};
+
+async function showAdmin(){
+  $("#app").innerHTML=`<div class="wrap wide" style="text-align:center;padding-top:40px"><span class="sp"></span> Loading…</div>`;
+  try{
+    const [students,mcqs,results,subjects,cfg]=await Promise.all([
+      api("GET","/api/admin/students"),
+      api("GET","/api/admin/mcqs"),
+      api("GET","/api/admin/results"),
+      api("GET","/api/subjects"),
+      api("GET","/api/config")
+    ]);
+    adminData={students,mcqs,results,subjects,cfg};
+  }catch(e){showLogin(e.message);return;}
+  renderAdmin("students");
+}
+
+function renderAdmin(activeTab){
+  const {students,mcqs,results,subjects,cfg}=adminData;
+  const tabs=["students","mcqs","results","settings"];
+  const tabLabels={"students":`Students (${students.length})`,"mcqs":`MCQs (${mcqs.length})`,"results":`Results`,"settings":"Settings"};
+
+  $("#app").innerHTML=`
+  <div class="wrap wide">
+    ${topBar()}
+    <div class="tabs" id="adm-tabs">
+      ${tabs.map(t=>`<button data-tab="${t}" class="${t===activeTab?"on":""}">${tabLabels[t]}</button>`).join("")}
+    </div>
+    <div id="adm-body"></div>
+  </div>`;
+  $("#lo").onclick=logout;
+  $$("[data-tab]").forEach(b=>b.onclick=()=>{
+    $$("[data-tab]").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    renderAdminTab(b.dataset.tab);
+  });
+  renderAdminTab(activeTab);
+}
+
+function renderAdminTab(tab){
+  const el=$("#adm-body");
+  if(tab==="students")  renderStudentsTab(el);
+  if(tab==="mcqs")      renderMcqsTab(el);
+  if(tab==="results")   renderResultsTab(el);
+  if(tab==="settings")  renderSettingsTab(el);
+}
+
+/* ── Students Tab ── */
+function renderStudentsTab(el){
+  const {students}=adminData;
+  el.innerHTML=`
+  <div class="grid2">
+    <div class="card">
+      <h2>Add Student</h2>
+      <label>Name</label><input id="sn" placeholder="Ali Raza">
+      <label>Roll no. <span class="mut">(any format: NTS-001, 2026-05, 1001…)</span></label>
+      <input id="sr" placeholder="NTS-006">
+      <label>Password</label><input id="sp" type="password" placeholder="••••••••">
+      <div class="err" id="se"></div><div class="ok" id="so"></div>
+      <br><button class="btn" id="sadd">Add Student</button>
+    </div>
+    <div class="card">
+      <h2>Bulk Import (CSV)</h2>
+      <p class="mut">Columns: <code>roll_no, name, password</code>. First row can be a header row.</p>
+      <input type="file" id="scf" accept=".csv,text/csv">
+      <div id="scm" class="ok" style="margin-top:6px"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="hdr">
+      <h2 style="margin:0">All Students (${students.length})</h2>
+      <input id="sfil" placeholder="🔍 Search name or roll no." style="max-width:220px;min-height:36px;font-size:.88rem">
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>Roll no.</th><th>Name</th><th>Role</th><th>Created</th><th style="min-width:160px">Actions</th></tr></thead>
+      <tbody id="stbl"></tbody>
+    </table></div>
+  </div>`;
+
+  renderStudentRows(students);
+
+  /* search */
+  $("#sfil").oninput=()=>{
+    const q=$("#sfil").value.toLowerCase();
+    renderStudentRows(adminData.students.filter(s=>(s.roll_no+s.name).toLowerCase().includes(q)));
+  };
+
+  /* add */
+  $("#sadd").onclick=async()=>{
+    const name=$("#sn").value.trim(), roll_no=$("#sr").value.trim(), password=$("#sp").value;
+    $("#se").textContent=""; $("#so").textContent="";
+    if(!name||!roll_no||!password){$("#se").textContent="All three fields are required.";return;}
+    try{
+      await api("POST","/api/admin/students",{name,roll_no,password});
+      $("#so").textContent=`✅ Student "${name}" added.`;
+      $("#sn").value=""; $("#sr").value=""; $("#sp").value="";
+      await refreshStudents();
+    }catch(e){$("#se").textContent=e.message;}
+  };
+
+  /* csv */
+  $("#scf").onchange=async(ev)=>{
+    const f=ev.target.files[0]; if(!f) return;
+    const fd=new FormData(); fd.append("file",f);
+    try{
+      const r=await apiForm("POST","/api/admin/students/csv",fd);
+      $("#scm").textContent=`✅ ${r.inserted} added, ${r.skipped} skipped.`;
+      await refreshStudents();
+    }catch(e){$("#scm").textContent=e.message;}
+  };
+}
+
+function renderStudentRows(list){
+  const tbody=$("#stbl"); if(!tbody) return;
+  if(!list.length){tbody.innerHTML=`<tr><td colspan="5" class="mut">No students found.</td></tr>`;return;}
+  tbody.innerHTML=list.map(s=>`<tr>
+    <td><b>${esc(s.roll_no)}</b></td>
+    <td>${esc(s.name)}</td>
+    <td><span class="pill${s.role==="admin"?" ok":""}">${esc(s.role)}</span></td>
+    <td class="mut">${s.created_at?new Date(s.created_at).toLocaleDateString():"-"}</td>
+    <td>${s.role==="admin"?"":
+      `<button class="btn ghost sm" data-edit="${s.id}" style="margin-right:4px">Edit</button>
+       <button class="btn red sm" data-del="${s.id}">Delete</button>`
+    }</td>
+  </tr>`).join("");
+
+  $$("[data-del]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Delete this student permanently?")) return;
+    try{
+      await api("DELETE","/api/admin/students/"+b.dataset.del);
+      await refreshStudents();
+    }catch(e){alert(e.message);}
+  });
+
+  $$("[data-edit]").forEach(b=>b.onclick=()=>{
+    const s=adminData.students.find(x=>x.id==b.dataset.edit);
+    if(s) openEditStudent(s);
+  });
+}
+
+function openEditStudent(s){
+  const m=document.createElement("div"); m.className="modal";
+  m.innerHTML=`<div class="modal-box">
+    <h2>Edit Student</h2>
+    <label>Name</label><input id="en" value="${esc(s.name)}">
+    <label>Roll no.</label><input id="er" value="${esc(s.roll_no)}">
+    <label>New password <span class="mut">(leave blank to keep current)</span></label>
+    <input id="epw" type="password" placeholder="Leave blank to keep">
+    <div class="err" id="ee" style="margin-top:8px"></div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn" id="esave" style="flex:1">Save changes</button>
+      <button class="btn ghost" id="ecancel" style="flex:1">Cancel</button>
+    </div>
+  </div>`;
+  document.body.appendChild(m);
+  const close=()=>document.body.removeChild(m);
+  m.onclick=e=>{if(e.target===m)close();};
+  $("#ecancel").onclick=close;
+  $("#esave").onclick=async()=>{
+    const name=$("#en").value.trim(), roll_no=$("#er").value.trim(), password=$("#epw").value||undefined;
+    $("#ee").textContent="";
+    try{
+      await api("PUT","/api/admin/students/"+s.id,{name,roll_no,password});
+      close();
+      await refreshStudents();
+    }catch(e){$("#ee").textContent=e.message;}
+  };
+}
+
+async function refreshStudents(){
+  adminData.students=await api("GET","/api/admin/students");
+  renderStudentRows(adminData.students);
+  // update tab label
+  const tb=$$("[data-tab]").find(b=>b.dataset.tab==="students");
+  if(tb) tb.textContent=`Students (${adminData.students.length})`;
+}
+
+/* ── MCQs Tab ── */
+function renderMcqsTab(el){
+  const {mcqs,subjects}=adminData;
+  const subOpts=subjects.map(s=>`<option>${esc(s.name)}</option>`).join("");
+  const subFilter=`<option value="">All subjects</option>`+subjects.map(s=>`<option>${esc(s.name)}</option>`).join("");
+
+  el.innerHTML=`
+  <div class="grid2">
+    <div class="card">
+      <h2>Add a Question</h2>
+      <label>Subject</label><select id="as">${subOpts}</select>
+      <label>Question</label><textarea id="aq" rows="2" placeholder="Type the question…"></textarea>
+      <div class="row">
+        <div><label>Option A</label><input id="o0"></div>
+        <div><label>Option B</label><input id="o1"></div>
+      </div>
+      <div class="row">
+        <div><label>Option C</label><input id="o2"></div>
+        <div><label>Option D</label><input id="o3"></div>
+      </div>
+      <label>Correct answer</label>
+      <select id="ac"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select>
+      <div class="err" id="qe"></div><div class="ok" id="qo"></div>
+      <br><button class="btn" id="qadd">Add Question</button>
+    </div>
+    <div class="card">
+      <h2>Bulk Import (CSV)</h2>
+      <p class="mut">Columns: <code>subject, question, A, B, C, D, answer</code><br>answer = A / B / C / D letter. First row can be a header.</p>
+      <input type="file" id="qcf" accept=".csv,text/csv">
+      <div id="qcm" class="ok" style="margin-top:6px"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="hdr">
+      <h2 style="margin:0">Question Bank (<span id="qcount">${mcqs.length}</span>)</h2>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <input id="qsearch" placeholder="🔍 Search questions">
+      <select id="qfil">${subFilter}</select>
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>Subject</th><th>Question</th><th>Correct answer</th><th></th></tr></thead>
+      <tbody id="qtbl"></tbody>
+    </table></div>
+  </div>`;
+
+  renderMcqRows(mcqs,"","");
+
+  /* add */
+  $("#qadd").onclick=async()=>{
+    const o=[0,1,2,3].map(i=>$("#o"+i).value.trim());
+    const q=$("#aq").value.trim();
+    $("#qe").textContent=""; $("#qo").textContent="";
+    if(!q||o.some(x=>!x)){$("#qe").textContent="Fill in the question and all four options.";return;}
+    try{
+      await api("POST","/api/admin/mcqs",{subject:$("#as").value,question:q,opt_a:o[0],opt_b:o[1],opt_c:o[2],opt_d:o[3],answer:+$("#ac").value});
+      $("#qo").textContent="✅ Question added.";
+      $("#aq").value=""; [0,1,2,3].forEach(i=>{$("#o"+i).value="";});
+      await refreshMcqs();
+    }catch(e){$("#qe").textContent=e.message;}
+  };
+
+  /* csv */
+  $("#qcf").onchange=async(ev)=>{
+    const f=ev.target.files[0]; if(!f) return;
+    const fd=new FormData(); fd.append("file",f);
+    try{
+      const r=await apiForm("POST","/api/admin/mcqs/csv",fd);
+      $("#qcm").textContent=`✅ ${r.inserted} added, ${r.skipped} skipped.`;
+      await refreshMcqs();
+    }catch(e){$("#qcm").textContent=e.message;}
+  };
+
+  /* search/filter */
+  const flt=()=>{
+    const q=($("#qsearch").value||"").toLowerCase();
+    const f=$("#qfil").value;
+    renderMcqRows(adminData.mcqs,q,f);
+  };
+  ["qsearch","qfil"].forEach(id=>{const e=$("#"+id);if(e)e.oninput=flt;});
+}
+
+function renderMcqRows(list,q,f){
+  const tbody=$("#qtbl"); if(!tbody) return;
+  const rows=list.filter(m=>(!f||m.subject===f)&&(!q||m.question.toLowerCase().includes(q)));
+  if(!rows.length){tbody.innerHTML=`<tr><td colspan="4" class="mut">No questions match.</td></tr>`;return;}
+  const ansLabel=m=>["A","B","C","D"][m.answer]+". "+[m.opt_a,m.opt_b,m.opt_c,m.opt_d][m.answer];
+  tbody.innerHTML=rows.map(m=>`<tr>
+    <td><span class="pill">${esc(m.subject)}</span></td>
+    <td style="max-width:320px">${esc(m.question)}</td>
+    <td>${esc(ansLabel(m))}</td>
+    <td><button class="btn red sm" data-delq="${m.id}">Delete</button></td>
+  </tr>`).join("");
+  $$("[data-delq]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Delete this question?")) return;
+    try{await api("DELETE","/api/admin/mcqs/"+b.dataset.delq);await refreshMcqs();}
+    catch(e){alert(e.message);}
+  });
+}
+
+async function refreshMcqs(){
+  adminData.mcqs=await api("GET","/api/admin/mcqs");
+  const q=($("#qsearch")||{}).value||"";
+  const f=($("#qfil")||{}).value||"";
+  renderMcqRows(adminData.mcqs,q.toLowerCase(),f);
+  const c=$("#qcount"); if(c) c.textContent=adminData.mcqs.length;
+  const tb=$$("[data-tab]").find(b=>b.dataset.tab==="mcqs");
+  if(tb) tb.textContent=`MCQs (${adminData.mcqs.length})`;
+}
+
+/* ── Results Tab ── */
+function renderResultsTab(el){
+  const {results}=adminData;
+  el.innerHTML=`
+  <div class="card">
+    <div class="hdr" style="flex-wrap:wrap;gap:10px">
+      <h2 style="margin:0">All Results (${results.length})</h2>
+      <button class="btn ghost sm" id="exportcsv" style="white-space:nowrap">⬇ Export CSV</button>
+    </div>
+    <div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
+      <input id="rfil" placeholder="🔍 Search roll no. or name" style="flex:2;min-width:160px">
+      <select id="rstatus" style="flex:1;min-width:130px">
+        <option value="">All statuses</option>
+        <option value="submitted">Submitted</option>
+        <option value="active">Active</option>
+      </select>
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>Roll no.</th><th>Name</th><th>Score</th><th>%</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th>Reason</th><th>Date</th></tr></thead>
+      <tbody id="rtbl">${renderResultRows(results,"","")}</tbody>
+    </table></div>
+  </div>`;
+
+  const flt=()=>{
+    const q=$("#rfil").value.toLowerCase();
+    const st=$("#rstatus").value;
+    $("#rtbl").innerHTML=renderResultRows(adminData.results,q,st);
+  };
+  ["rfil","rstatus"].forEach(id=>{const e=$("#"+id);if(e)e.oninput=flt;});
+
+  /* Export Results CSV — opens the authenticated download via a temporary token approach:
+     we simply navigate to the endpoint with the JWT in the URL as a query param,
+     so the browser triggers a file download. */
+  $("#exportcsv").onclick=()=>{
+    const a=document.createElement("a");
+    a.href=`/api/admin/results/csv?token=${encodeURIComponent(token)}`;
+    a.download=""; // let Content-Disposition handle filename
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  };
+}
+
+function renderResultRows(list,q,st){
+  const rows=list.filter(r=>{
+    if(q&&!(r.roll_no+r.name).toLowerCase().includes(q)) return false;
+    if(st&&r.status!==st) return false;
+    return true;
+  });
+  if(!rows.length) return `<tr><td colspan="9" class="mut">No results match.</td></tr>`;
+  return rows.map(r=>{
+    const pct=r.pct??0;
+    const color=pct>=50?"var(--ok)":pct>=33?"var(--warn)":"var(--bad)";
+    return `<tr>
+      <td><b>${esc(r.roll_no)}</b></td>
+      <td>${esc(r.name)}</td>
+      <td>${r.score??"-"}/${r.total??"-"}</td>
+      <td style="color:${color};font-weight:700">${pct}%</td>
+      <td style="color:var(--ok)">${r.correct??"-"}</td>
+      <td style="color:var(--bad)">${r.wrong??"-"}</td>
+      <td>${r.unattempted??"-"}</td>
+      <td><span class="pill${(r.submit_reason||"").includes("Auto")?" bad":""}" style="font-size:.78rem">${esc(r.submit_reason||r.status)}</span></td>
+      <td class="mut">${r.start_time?new Date(r.start_time).toLocaleString():"-"}</td>
+    </tr>`;
+  }).join("");
+}
+
+/* ── Settings Tab ── */
+function renderSettingsTab(el){
+  const {subjects,cfg}=adminData;
+  const perS=cfg.per_subject||{};
+  const totalQ=cfg.total_q||100;
+  const duration=cfg.duration_min||90;
+
+  el.innerHTML=`
+  <!-- Backup & Export -->
+  <div class="card">
+    <h2>💾 Backup & Export</h2>
+    <p class="mut">Download a full snapshot of your database or export results as a spreadsheet-ready CSV.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px">
+      <button class="btn" id="dlbackup">⬇ Download Full Backup (JSON)</button>
+      <button class="btn ghost" id="dlresults">⬇ Export Results CSV</button>
+    </div>
+    <div class="mut" style="margin-top:10px;font-size:.83rem">
+      <b>Full Backup</b> includes: students list, all MCQs, subjects, test pattern settings, and all results.<br>
+      <b>Results CSV</b> can be opened directly in Excel or Google Sheets.
+    </div>
+  </div>
+
+  <!-- Admin Password Change -->
+  <div class="card">
+    <h2>🔑 Change Admin Password</h2>
+    <p class="mut">Change your own (admin) login password.</p>
+    <div class="row">
+      <div><label>Current password</label><input id="acp" type="password" placeholder="Current password"></div>
+      <div><label>New password</label><input id="anp" type="password" placeholder="New password"></div>
+    </div>
+    <div class="err" id="acpe"></div><div class="ok" id="acpo"></div>
+    <br><button class="btn" id="acpbtn">Update Admin Password</button>
+  </div>
+
+  <!-- Reset any student password -->
+  <div class="card">
+    <h2>🔄 Reset Student Password</h2>
+    <p class="mut">Force-reset any student's password without knowing their current one.</p>
+    <div class="row">
+      <div>
+        <label>Select student</label>
+        <select id="rpstu">
+          <option value="">— choose student —</option>
+          ${adminData.students.filter(s=>s.role==="student").map(s=>`<option value="${s.id}">${esc(s.roll_no)} — ${esc(s.name)}</option>`).join("")}
+        </select>
+      </div>
+      <div><label>New password</label><input id="rppw" type="password" placeholder="New password"></div>
+    </div>
+    <div class="err" id="rpe"></div><div class="ok" id="rpo"></div>
+    <br><button class="btn ghost" id="rpbtn">Reset Password</button>
+  </div>
+
+  <!-- Test Pattern -->
+  <div class="card">
+    <h2>Test Pattern</h2>
+    <div class="row">
+      <div><label>Test Title</label><input id="ctitle" value="${esc(cfg.title||"NTS General Mock Test")}"></div>
+    </div>
+    <div class="row">
+      <div><label>Total Questions</label><input id="ctotal" type="number" min="1" value="${totalQ}"></div>
+      <div><label>Duration (minutes)</label><input id="cdur" type="number" min="1" value="${duration}"></div>
+    </div>
+    <div class="warn" style="margin-top:8px">
+      ⚠️ If <b>Subject-wise Distribution</b> is set below, the Total Questions field is overridden by the sum of per-subject counts.
+    </div>
+    <div class="err" id="cfge"></div><div class="ok" id="cfgo"></div>
+    <br><button class="btn" id="savecfg">Save Test Pattern</button>
+  </div>
+
+  <!-- Subject-wise distribution -->
+  <div class="card">
+    <h2>Subject-wise Question Distribution</h2>
+    <p class="mut">Set how many questions to pick from each subject. Leave all at 0 to pick randomly from the full bank up to the total above.</p>
+    <div id="perdist">
+      ${subjects.map(s=>`
+        <div class="row" style="align-items:center;margin-bottom:6px">
+          <span style="flex:2;min-width:140px;font-size:.93rem">${esc(s.name)}</span>
+          <input type="number" min="0" value="${perS[s.name]||0}" data-subj="${esc(s.name)}"
+            style="flex:1;min-width:70px;max-width:90px;min-height:38px">
+        </div>`).join("")}
+    </div>
+    <div class="ok" id="disto"></div>
+    <br><button class="btn ghost" id="savedist">Save Distribution</button>
+    <button class="btn ghost" id="cleardist" style="margin-left:8px">Clear All</button>
+  </div>
+
+  <!-- Subjects/Syllabus -->
+  <div class="card">
+    <h2>Subjects / Syllabus Topics</h2>
+    <div class="row" style="margin-bottom:8px">
+      <input id="newsubj" placeholder="e.g. Current Affairs">
+      <button class="btn" id="addsubj" style="flex:0;white-space:nowrap">Add Subject</button>
+    </div>
+    <div class="err" id="subje"></div><div class="ok" id="subjo"></div>
+    <div class="tw"><table>
+      <thead><tr><th>Subject name</th><th>MCQs</th><th style="min-width:170px">Actions</th></tr></thead>
+      <tbody id="subtbl">${renderSubjectRows(subjects)}</tbody>
+    </table></div>
+  </div>`;
+
+  /* ── Backup & Export buttons ── */
+  const triggerDownload = (url) => {
+    const a = document.createElement("a");
+    a.href = url + (url.includes("?") ? "&" : "?") + "token=" + encodeURIComponent(token);
+    a.download = "";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  };
+  $("#dlbackup").onclick  = () => triggerDownload("/api/admin/backup");
+  $("#dlresults").onclick = () => triggerDownload("/api/admin/results/csv");
+
+  /* ── Admin change own password ── */
+  $("#acpbtn").onclick=async()=>{
+    const cp=$("#acp").value, np=$("#anp").value;
+    $("#acpe").textContent=""; $("#acpo").textContent="";
+    if(!cp||!np){$("#acpe").textContent="Both fields required.";return;}
+    try{
+      await api("POST","/api/change-password",{current_password:cp,new_password:np});
+      $("#acpo").textContent="✅ Admin password updated successfully.";
+      $("#acp").value=""; $("#anp").value="";
+    }catch(e){$("#acpe").textContent=e.message;}
+  };
+
+  /* ── Force-reset student password ── */
+  $("#rpbtn").onclick=async()=>{
+    const uid=$("#rpstu").value, pw=$("#rppw").value;
+    $("#rpe").textContent=""; $("#rpo").textContent="";
+    if(!uid){$("#rpe").textContent="Please select a student.";return;}
+    if(!pw){$("#rpe").textContent="Enter a new password.";return;}
+    try{
+      await api("POST","/api/admin/reset-password",{user_id:+uid,new_password:pw});
+      $("#rpo").textContent="✅ Password reset successfully.";
+      $("#rppw").value="";
+    }catch(e){$("#rpe").textContent=e.message;}
+  };
+
+  /* save config */
+  $("#savecfg").onclick=async()=>{
+    $("#cfge").textContent=""; $("#cfgo").textContent="";
+    try{
+      await api("PUT","/api/admin/config",{
+        title:$("#ctitle").value.trim()||"NTS Mock Test",
+        total_q:+$("#ctotal").value,
+        duration_min:+$("#cdur").value
+      });
+      adminData.cfg=await api("GET","/api/config");
+      $("#cfgo").textContent="✅ Test pattern saved.";
+    }catch(e){$("#cfge").textContent=e.message;}
+  };
+
+  /* save distribution */
+  $("#savedist").onclick=async()=>{
+    const perSubject={};
+    $$("[data-subj]").forEach(inp=>{
+      const v=+inp.value;
+      if(v>0) perSubject[inp.dataset.subj]=v;
+    });
+    try{
+      await api("PUT","/api/admin/config",{per_subject:perSubject});
+      adminData.cfg=await api("GET","/api/config");
+      $("#disto").textContent="✅ Distribution saved.";
+    }catch(e){alert(e.message);}
+  };
+
+  /* clear distribution */
+  $("#cleardist").onclick=async()=>{
+    $$("[data-subj]").forEach(inp=>inp.value=0);
+    try{
+      await api("PUT","/api/admin/config",{per_subject:{}});
+      adminData.cfg=await api("GET","/api/config");
+      $("#disto").textContent="✅ Distribution cleared.";
+    }catch(e){alert(e.message);}
+  };
+
+  /* add subject */
+  $("#addsubj").onclick=async()=>{
+    const name=$("#newsubj").value.trim();
+    $("#subje").textContent=""; $("#subjo").textContent="";
+    if(!name){$("#subje").textContent="Enter a subject name.";return;}
+    try{
+      await api("POST","/api/admin/subjects",{name});
+      $("#subjo").textContent=`✅ Subject "${name}" added.`; $("#newsubj").value="";
+      await refreshSubjects();
+    }catch(e){$("#subje").textContent=e.message;}
+  };
+
+  attachSubjectActions();
+}
+
+function renderSubjectRows(list){
+  if(!list.length) return `<tr><td colspan="3" class="mut">No subjects.</td></tr>`;
+  const mcqCounts={};
+  adminData.mcqs.forEach(m=>{ mcqCounts[m.subject]=(mcqCounts[m.subject]||0)+1; });
+  return list.map(s=>`<tr>
+    <td id="sname-${s.id}"><b>${esc(s.name)}</b></td>
+    <td><span class="pill">${mcqCounts[s.name]||0}</span></td>
+    <td>
+      <button class="btn ghost sm" data-ren="${s.id}" data-cur="${esc(s.name)}" style="margin-right:4px">Rename</button>
+      <button class="btn red sm" data-dels="${s.id}">Delete</button>
+    </td>
+  </tr>`).join("");
+}
+
+function attachSubjectActions(){
+  $$("[data-dels]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Delete this subject? All MCQs using it must be deleted first.")) return;
+    try{
+      await api("DELETE","/api/admin/subjects/"+b.dataset.dels);
+      await refreshSubjects();
+    }catch(e){alert(e.message);}
+  });
+  $$("[data-ren]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.ren, cur=b.dataset.cur;
+    openRenameSubject(id,cur);
+  });
+}
+
+function openRenameSubject(id,cur){
+  const m=document.createElement("div"); m.className="modal";
+  m.innerHTML=`<div class="modal-box">
+    <h2>Rename Subject</h2>
+    <label>New name</label><input id="rn" value="${esc(cur)}">
+    <div class="warn" style="margin-top:8px">This will also rename the subject in all existing MCQs.</div>
+    <div class="err" id="re" style="margin-top:8px"></div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn" id="rsave" style="flex:1">Rename</button>
+      <button class="btn ghost" id="rcancel" style="flex:1">Cancel</button>
+    </div>
+  </div>`;
+  document.body.appendChild(m);
+  const close=()=>document.body.removeChild(m);
+  m.onclick=e=>{if(e.target===m)close();};
+  $("#rcancel").onclick=close;
+  $("#rsave").onclick=async()=>{
+    const name=$("#rn").value.trim();
+    $("#re").textContent="";
+    try{
+      await api("PUT","/api/admin/subjects/"+id,{name});
+      close();
+      await refreshSubjects();
+      await refreshMcqs();
+    }catch(e){$("#re").textContent=e.message;}
+  };
+}
+
+async function refreshSubjects(){
+  adminData.subjects=await api("GET","/api/subjects");
+  const tb=$("#subtbl"); if(tb) tb.innerHTML=renderSubjectRows(adminData.subjects);
+  attachSubjectActions();
+  /* also update the per-subject distribution inputs */
+  const pd=$("#perdist");
+  if(pd){
+    const perS=adminData.cfg.per_subject||{};
+    pd.innerHTML=adminData.subjects.map(s=>`
+      <div class="row" style="align-items:center;margin-bottom:6px">
+        <span style="flex:2;min-width:140px;font-size:.93rem">${esc(s.name)}</span>
+        <input type="number" min="0" value="${perS[s.name]||0}" data-subj="${esc(s.name)}"
+          style="flex:1;min-width:70px;max-width:90px;min-height:38px">
+      </div>`).join("");
+  }
+  /* update MCQ subject dropdown */
+  const asSel=$("#as");
+  if(asSel) asSel.innerHTML=adminData.subjects.map(s=>`<option>${esc(s.name)}</option>`).join("");
+  const qfil=$("#qfil");
+  if(qfil) qfil.innerHTML=`<option value="">All subjects</option>`+adminData.subjects.map(s=>`<option>${esc(s.name)}</option>`).join("");
+}
+
+/* ══════════════════════════════════════════════════════════════
+   BOOT
+══════════════════════════════════════════════════════════════ */
+if(CU){
+  CU.role==="admin"?showAdmin():showDash();
+}else{
+  showLogin();
+}
+</script>
+</body></html>
