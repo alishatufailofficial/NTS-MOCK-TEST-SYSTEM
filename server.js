@@ -180,11 +180,52 @@ async function buildResult(attempt) {
     "SELECT roll_no, name FROM users WHERE id=$1",
     [attempt.user_id],
   );
-  const total = Number(attempt.total ?? 0);
+
+  let order = [];
+  try {
+    const parsed = JSON.parse(attempt.mcq_order || "[]");
+    if (Array.isArray(parsed)) {
+      order = parsed.map((x) => Number(x)).filter((x) => Number.isInteger(x));
+    }
+  } catch {
+    order = [];
+  }
+
+  const { rows: ansRows } = await pool.query(
+    "SELECT mcq_id, chosen FROM answers WHERE attempt_id=$1",
+    [attempt.id],
+  );
+  const chosenMap = new Map(
+    ansRows.map((a) => [Number(a.mcq_id), Number(a.chosen)]),
+  );
+
+  const by = {};
+  if (order.length > 0) {
+    const { rows: mcqRows } = await pool.query(
+      "SELECT id, subject, answer FROM mcqs WHERE id = ANY($1::int[])",
+      [order],
+    );
+    const mcqMap = new Map(mcqRows.map((m) => [Number(m.id), m]));
+
+    for (const qid of order) {
+      const m = mcqMap.get(qid);
+      const subj = m?.subject || "General";
+      if (!by[subj]) by[subj] = { c: 0, w: 0, t: 0 };
+      by[subj].t++;
+
+      if (chosenMap.has(qid) && m) {
+        if (chosenMap.get(qid) === Number(m.answer)) by[subj].c++;
+        else by[subj].w++;
+      }
+    }
+  }
+
+  const total = Number(attempt.total ?? order.length ?? 0);
   const correct = Number(attempt.correct ?? 0);
   const wrong = Number(attempt.wrong ?? 0);
   const unattempted = Number(attempt.unattempted ?? 0);
   const pct = Number(attempt.pct ?? 0);
+  const reasonText = attempt.submit_reason || "Submitted";
 
   return {
     id: attempt.id,
@@ -193,7 +234,8 @@ async function buildResult(attempt) {
     name: uRows[0]?.name || "",
     test_date: attempt.test_date,
     status: attempt.status,
-    submit_reason: attempt.submit_reason || "Submitted",
+    reason: reasonText,
+    submit_reason: reasonText,
     score: Number(attempt.score ?? correct),
     total,
     attempted: correct + wrong,
@@ -202,6 +244,7 @@ async function buildResult(attempt) {
     correct,
     wrong,
     unattempted,
+    by,
   };
 }
 
