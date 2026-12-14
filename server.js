@@ -116,30 +116,50 @@ async function scoreAttempt(attemptId) {
     [attemptId],
   );
   const attempt = attRows[0];
-  const order = JSON.parse(attempt.mcq_order || "[]");
-  const total = order.length;
+  if (!attempt) return null;
+
+  let order = [];
+  try {
+    const parsed = JSON.parse(attempt.mcq_order || "[]");
+    if (Array.isArray(parsed)) order = parsed;
+  } catch {
+    order = [];
+  }
+
+  const intOrder = order
+    .map((x) => Number(x))
+    .filter((x) => Number.isInteger(x));
+  const total = intOrder.length;
 
   const { rows: ansRows } = await pool.query(
     "SELECT mcq_id, chosen FROM answers WHERE attempt_id=$1",
     [attemptId],
   );
-  const chosenMap = Object.fromEntries(
-    ansRows.map((a) => [a.mcq_id, a.chosen]),
+  const chosenMap = new Map(
+    ansRows.map((a) => [Number(a.mcq_id), Number(a.chosen)]),
   );
 
   let correct = 0,
     wrong = 0,
     unattempted = 0;
-  if (order.length > 0) {
+
+  if (intOrder.length > 0) {
     const { rows: mcqRows } = await pool.query(
       "SELECT id, answer FROM mcqs WHERE id = ANY($1::int[])",
-      [order],
+      [intOrder],
     );
-    const ansKey = Object.fromEntries(mcqRows.map((m) => [m.id, m.answer]));
-    for (const qid of order) {
-      if (!(qid in chosenMap)) unattempted++;
-      else if (chosenMap[qid] === ansKey[qid]) correct++;
-      else wrong++;
+    const ansKey = new Map(
+      mcqRows.map((m) => [Number(m.id), Number(m.answer)]),
+    );
+
+    for (const qid of intOrder) {
+      if (!chosenMap.has(qid)) {
+        unattempted++;
+      } else if (ansKey.has(qid) && chosenMap.get(qid) === ansKey.get(qid)) {
+        correct++;
+      } else {
+        wrong++;
+      }
     }
   }
 
@@ -160,19 +180,28 @@ async function buildResult(attempt) {
     "SELECT roll_no, name FROM users WHERE id=$1",
     [attempt.user_id],
   );
+  const total = Number(attempt.total ?? 0);
+  const correct = Number(attempt.correct ?? 0);
+  const wrong = Number(attempt.wrong ?? 0);
+  const unattempted = Number(attempt.unattempted ?? 0);
+  const pct = Number(attempt.pct ?? 0);
+
   return {
+    id: attempt.id,
     attempt_id: attempt.id,
     roll_no: uRows[0]?.roll_no || "",
     name: uRows[0]?.name || "",
     test_date: attempt.test_date,
     status: attempt.status,
-    submit_reason: attempt.submit_reason,
-    score: attempt.score ?? 0,
-    total: attempt.total ?? 0,
-    pct: attempt.pct ?? 0,
-    correct: attempt.correct ?? 0,
-    wrong: attempt.wrong ?? 0,
-    unattempted: attempt.unattempted ?? 0,
+    submit_reason: attempt.submit_reason || "Submitted",
+    score: Number(attempt.score ?? correct),
+    total,
+    attempted: correct + wrong,
+    pct,
+    percentage: pct,
+    correct,
+    wrong,
+    unattempted,
   };
 }
 
@@ -478,32 +507,73 @@ app.post("/api/attempt/answer", auth, async (req, res) => {
 });
 
 app.post("/api/attempt/submit", auth, async (req, res) => {
-  const { attempt_id, reason } = req.body;
-  const { rows } = await pool.query(
-    "SELECT * FROM attempts WHERE id=$1 AND user_id=$2",
-    [attempt_id, req.user.id],
-  );
-  const attempt = rows[0];
-  if (!attempt) return res.status(404).json({ error: "Attempt not found." });
-  if (attempt.status === "submitted")
-    return res.json(await buildResult(attempt));
+  try {
+    const attemptId = Number(req.body?.attempt_id);
+    if (!Number.isInteger(attemptId) || attemptId <= 0) {
+      return res.status(400).json({ error: "Valid attempt_id is required." });
+    }
 
-  await pool.query(
-    "UPDATE attempts SET status='submitted', end_time=CURRENT_TIMESTAMP, submit_reason=$1 WHERE id=$2",
-    [reason || "Submitted", attempt_id],
-  );
-  res.json(await scoreAttempt(attempt_id));
+    const { rows } = await pool.query(
+      "SELECT * FROM attempts WHERE id=$1 AND user_id=$2",
+      [attemptId, req.user.id],
+    );
+    const attempt = rows[0];
+    if (!attempt) return res.status(404).json({ error: "Attempt not found." });
+
+    if (attempt.status === "submitted") {
+      if (attempt.score == null || attempt.total == null) {
+        return res.json(await scoreAttempt(attemptId));
+      }
+      return res.json(await buildResult(attempt));
+    }
+
+    await pool.query(
+      `UPDATE attempts
+       SET status='submitted', end_time=CURRENT_TIMESTAMP, submit_reason=$1
+       WHERE id=$2`,
+      [req.body?.reason || "Submitted", attemptId],
+    );
+
+    const result = await scoreAttempt(attemptId);
+    return res.json(result);
+  } catch (err) {
+    console.error("Submit error:", err);
+    return res
+      .status(500)
+      .json({ error: err.message || "Failed to submit test." });
+  }
 });
 
 app.get("/api/result/:id", auth, async (req, res) => {
-  const { rows } = await pool.query("SELECT * FROM attempts WHERE id=$1", [
-    req.params.id,
-  ]);
-  const attempt = rows[0];
-  if (!attempt) return res.status(404).json({ error: "Result not found." });
-  if (req.user.role !== "admin" && attempt.user_id !== req.user.id)
-    return res.status(403).json({ error: "Access denied." });
-  res.json(await buildResult(attempt));
+  try {
+    const attemptId = Number(req.params.id);
+    if (!Number.isInteger(attemptId) || attemptId <= 0) {
+      return res.status(400).json({ error: "Invalid result ID." });
+    }
+
+    const { rows } = await pool.query("SELECT * FROM attempts WHERE id=$1", [
+      attemptId,
+    ]);
+    const attempt = rows[0];
+    if (!attempt) return res.status(404).json({ error: "Result not found." });
+    if (req.user.role !== "admin" && attempt.user_id !== req.user.id) {
+      return res.status(403).json({ error: "Access denied." });
+    }
+
+    if (
+      attempt.status === "submitted" &&
+      (attempt.score == null || attempt.total == null)
+    ) {
+      return res.json(await scoreAttempt(attemptId));
+    }
+
+    return res.json(await buildResult(attempt));
+  } catch (err) {
+    console.error("Result fetch error:", err);
+    return res
+      .status(500)
+      .json({ error: err.message || "Failed to load result." });
+  }
 });
 
 /* ── ADMIN – STUDENTS, MCQs, RESULTS, BACKUP ── */
