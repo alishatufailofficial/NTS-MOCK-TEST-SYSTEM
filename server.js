@@ -83,6 +83,16 @@ function elapsedMinutes(startVal) {
   return (Date.now() - new Date(startVal).getTime()) / 60000;
 }
 
+function parseJsonField(val, fallback) {
+  if (val == null) return fallback;
+  if (typeof val === "object") return val;
+  try {
+    return JSON.parse(val);
+  } catch {
+    return fallback;
+  }
+}
+
 function parseCSVLine(line) {
   const fields = [];
   let cur = "",
@@ -110,6 +120,11 @@ async function getConfig() {
   return rows[0];
 }
 
+async function getMcqCount() {
+  const { rows } = await pool.query("SELECT COUNT(*)::int AS n FROM mcqs");
+  return Number(rows[0]?.n ?? 0);
+}
+
 async function scoreAttempt(attemptId) {
   const { rows: attRows } = await pool.query(
     "SELECT * FROM attempts WHERE id=$1",
@@ -118,17 +133,10 @@ async function scoreAttempt(attemptId) {
   const attempt = attRows[0];
   if (!attempt) return null;
 
-  let order = [];
-  try {
-    const parsed = JSON.parse(attempt.mcq_order || "[]");
-    if (Array.isArray(parsed)) order = parsed;
-  } catch {
-    order = [];
-  }
-
-  const intOrder = order
-    .map((x) => Number(x))
-    .filter((x) => Number.isInteger(x));
+  const parsedOrder = parseJsonField(attempt.mcq_order, []);
+  const intOrder = Array.isArray(parsedOrder)
+    ? parsedOrder.map((x) => Number(x)).filter((x) => Number.isInteger(x))
+    : [];
   const total = intOrder.length;
 
   const { rows: ansRows } = await pool.query(
@@ -181,15 +189,10 @@ async function buildResult(attempt) {
     [attempt.user_id],
   );
 
-  let order = [];
-  try {
-    const parsed = JSON.parse(attempt.mcq_order || "[]");
-    if (Array.isArray(parsed)) {
-      order = parsed.map((x) => Number(x)).filter((x) => Number.isInteger(x));
-    }
-  } catch {
-    order = [];
-  }
+  const parsedOrder = parseJsonField(attempt.mcq_order, []);
+  const order = Array.isArray(parsedOrder)
+    ? parsedOrder.map((x) => Number(x)).filter((x) => Number.isInteger(x))
+    : [];
 
   const { rows: ansRows } = await pool.query(
     "SELECT mcq_id, chosen FROM answers WHERE attempt_id=$1",
@@ -316,30 +319,63 @@ app.post("/api/admin/reset-password", auth, adminOnly, async (req, res) => {
 
 /* ── CONFIG & SUBJECTS ── */
 app.get("/api/config", async (req, res) => {
-  const cfg = await getConfig();
-  res.json({
-    title: cfg.title,
-    total_q: cfg.total_q,
-    duration_min: cfg.duration_min,
-    per_subject: JSON.parse(cfg.per_subject || "{}"),
-  });
+  try {
+    const cfg = await getConfig();
+    const actualCount = await getMcqCount();
+    const perSubject = parseJsonField(cfg?.per_subject, {});
+    res.json({
+      title: cfg?.title || "NTS Mock Test",
+      total_q: actualCount,
+      duration_min: cfg?.duration_min || 60,
+      per_subject: perSubject,
+    });
+  } catch (err) {
+    console.error("GET /api/config error:", err);
+    res.status(500).json({ error: "Failed to load test configuration." });
+  }
 });
 
 app.put("/api/admin/config", auth, adminOnly, async (req, res) => {
-  const { title, total_q, duration_min, per_subject } = req.body;
-  const cur = await getConfig();
-  await pool.query(
-    `UPDATE test_config
-     SET title=$1, total_q=$2, duration_min=$3, per_subject=$4, updated_at=CURRENT_TIMESTAMP
-     WHERE id=1`,
-    [
-      title ?? cur.title,
-      total_q ?? cur.total_q,
-      duration_min ?? cur.duration_min,
-      JSON.stringify(per_subject ?? JSON.parse(cur.per_subject || "{}")),
-    ],
-  );
-  res.json({ success: true });
+  try {
+    const { title, total_q, duration_min, per_subject } = req.body || {};
+    const cur = await getConfig();
+    const currentSubjects = parseJsonField(cur?.per_subject, {});
+    const nextSubjects =
+      per_subject && typeof per_subject === "object"
+        ? per_subject
+        : currentSubjects;
+
+    const actualCount = await getMcqCount();
+    const nextTotal =
+      actualCount > 0 ? actualCount : (total_q ?? cur?.total_q ?? 0);
+
+    await pool.query(
+      `UPDATE test_config
+       SET title=$1, total_q=$2, duration_min=$3, per_subject=$4, updated_at=CURRENT_TIMESTAMP
+       WHERE id=1`,
+      [
+        title ?? cur?.title ?? "NTS Mock Test",
+        Number(nextTotal),
+        Number(duration_min ?? cur?.duration_min ?? 60),
+        JSON.stringify(nextSubjects),
+      ],
+    );
+
+    const updated = await getConfig();
+    res.json({
+      ok: true,
+      success: true,
+      config: {
+        title: updated.title,
+        total_q: actualCount,
+        duration_min: updated.duration_min,
+        per_subject: parseJsonField(updated.per_subject, {}),
+      },
+    });
+  } catch (err) {
+    console.error("PUT /api/admin/config error:", err);
+    res.status(500).json({ error: "Failed to update test configuration." });
+  }
 });
 
 app.get("/api/subjects", async (req, res) => {
@@ -456,19 +492,22 @@ app.post("/api/attempt/start", auth, async (req, res) => {
       cfg.duration_min * 60 -
         Math.floor(elapsedMinutes(existing.start_time) * 60),
     );
-    const order = JSON.parse(existing.mcq_order || "[]");
+    const parsedOrder = parseJsonField(existing.mcq_order, []);
+    const order = Array.isArray(parsedOrder)
+      ? parsedOrder.map((x) => Number(x)).filter((x) => Number.isInteger(x))
+      : [];
     const { rows } = await pool.query(
       "SELECT id, subject, question, opt_a, opt_b, opt_c, opt_d FROM mcqs WHERE id = ANY($1::int[])",
       [order],
     );
-    const map = Object.fromEntries(rows.map((m) => [m.id, m]));
-    const questions = order.map((id) => map[id]).filter(Boolean);
+    const map = new Map(rows.map((m) => [Number(m.id), m]));
+    const questions = order.map((id) => map.get(id)).filter(Boolean);
     const { rows: locked } = await pool.query(
       "SELECT mcq_id, chosen FROM answers WHERE attempt_id=$1",
       [existing.id],
     );
     const lockedMap = Object.fromEntries(
-      locked.map((a) => [a.mcq_id, a.chosen]),
+      locked.map((a) => [Number(a.mcq_id), Number(a.chosen)]),
     );
     return res.json({
       attempt_id: existing.id,
@@ -479,9 +518,9 @@ app.post("/api/attempt/start", auth, async (req, res) => {
     });
   }
 
-  const perSubject = JSON.parse(cfg.per_subject || "{}");
+  const perSubject = parseJsonField(cfg?.per_subject, {});
   let poolQs = [];
-  if (Object.keys(perSubject).length > 0) {
+  if (perSubject && Object.keys(perSubject).length > 0) {
     for (const [subj, count] of Object.entries(perSubject)) {
       const { rows } = await pool.query(
         "SELECT id, subject, question, opt_a, opt_b, opt_c, opt_d FROM mcqs WHERE subject=$1",
@@ -490,16 +529,17 @@ app.post("/api/attempt/start", auth, async (req, res) => {
       poolQs = poolQs.concat(shuffle(rows).slice(0, Number(count)));
     }
   } else {
+    const actualCount = await getMcqCount();
     const { rows } = await pool.query(
       "SELECT id, subject, question, opt_a, opt_b, opt_c, opt_d FROM mcqs",
     );
-    poolQs = shuffle(rows).slice(0, cfg.total_q);
+    poolQs = shuffle(rows).slice(0, actualCount || cfg.total_q);
   }
   if (!poolQs.length)
     return res.status(400).json({ error: "No questions in the database yet." });
 
   const finalQ = shuffle(poolQs);
-  const order = finalQ.map((m) => m.id);
+  const order = finalQ.map((m) => Number(m.id));
   const { rows: insRows } = await pool.query(
     `INSERT INTO attempts (user_id, test_date, start_time, mcq_order)
      VALUES ($1, $2, CURRENT_TIMESTAMP, $3) RETURNING *`,
